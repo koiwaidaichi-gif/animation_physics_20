@@ -2,9 +2,12 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>球面鏡の公式 アニメーション教材（高校物理・分数表示）</title>
   <style>
+    /* ============================================================
+       デザインシステム・レスポンシブ変数（タブレット最適化）
+       ============================================================ */
     :root {
       --bg: #f4f7fb;
       --surface: #ffffff;
@@ -20,13 +23,18 @@
       --teal: #0f766e;
       --radius-lg: 16px;
       --radius-md: 12px;
-      --radius-sm: 8px;
+      --radius-sm: 10px;
       --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
       --font-sans: "Inter", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, sans-serif;
       --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html { overflow-x: clip; }
 
     body {
       margin: 0;
@@ -35,20 +43,23 @@
       color: var(--text);
       line-height: 1.55;
       -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
     }
 
+    button, label, .metric { touch-action: manipulation; }
+
     .app {
-      max-width: 1320px;
+      max-width: 1560px;
       margin: 0 auto;
-      padding: 18px 20px 44px;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
     }
 
     header.top-bar {
       display: grid;
-      grid-template-columns: 1.15fr 1.1fr;
-      gap: 16px;
-      align-items: stretch;
-      margin-bottom: 16px;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 10px;
     }
 
     .title-card, .formula-card, .panel {
@@ -58,32 +69,30 @@
       box-shadow: var(--shadow-sm);
     }
 
-    .title-card, .formula-card {
-      padding: 16px 20px;
-    }
+    .title-card, .formula-card { padding: 11px 16px; }
 
     .badge {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       color: var(--primary);
       background: var(--primary-soft);
-      padding: 3px 10px;
+      padding: 2px 10px;
       border-radius: 999px;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
 
     h1 {
-      margin: 0 0 4px;
-      font-size: clamp(19px, 2.3vw, 25px);
+      margin: 0 0 2px;
+      font-size: clamp(18px, 2vw, 23px);
       letter-spacing: -0.02em;
     }
 
     .subtitle {
       margin: 0;
-      font-size: 13.5px;
+      font-size: 12.5px;
       color: var(--muted);
     }
 
@@ -126,7 +135,6 @@
       font-size: 0.76em;
     }
 
-    /* 分数 b/a 全体に絶対値記号 | ... | をかけるラッパー */
     .abs-frac {
       display: inline-flex;
       align-items: center;
@@ -138,9 +146,7 @@
       line-height: 1;
     }
 
-    .abs-frac > .frac {
-      margin: 0 1px;
-    }
+    .abs-frac > .frac { margin: 0 1px; }
 
     .eq-math {
       display: inline-flex;
@@ -151,10 +157,7 @@
       font-weight: 800;
     }
 
-    .eq-op {
-      opacity: 0.85;
-      padding: 0 1px;
-    }
+    .eq-op { opacity: 0.85; padding: 0 1px; }
 
     .term-a { color: var(--obj); }
     .term-b-real { color: var(--real); }
@@ -162,45 +165,22 @@
     .term-f { color: var(--teal); }
 
     @keyframes fracPopIn {
-      0% {
-        opacity: 0;
-        transform: translateY(10px) scale(0.9);
-      }
-      65% {
-        opacity: 1;
-        transform: translateY(-2px) scale(1.04);
-      }
-      100% {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
+      0% { opacity: 0; transform: translateY(10px) scale(0.9); }
+      65% { opacity: 1; transform: translateY(-2px) scale(1.04); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
     }
 
     @keyframes termPulse {
-      0%, 100% {
-        transform: scale(1);
-        filter: drop-shadow(0 0 0 rgba(250, 204, 21, 0));
-      }
-      50% {
-        transform: scale(1.16);
-        filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.85));
-      }
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(250, 204, 21, 0)); }
+      50% { transform: scale(1.16); filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.85)); }
     }
 
     @keyframes substFlash {
-      0% {
-        background: rgba(56, 189, 248, 0.25);
-        transform: translateY(-2px);
-      }
-      100% {
-        background: transparent;
-        transform: translateY(0);
-      }
+      0% { background: rgba(56, 189, 248, 0.25); transform: translateY(-2px); }
+      100% { background: transparent; transform: translateY(0); }
     }
 
-    .anim-frac-in {
-      animation: fracPopIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
+    .anim-frac-in { animation: fracPopIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
     .term-pulse {
       display: inline-flex;
@@ -257,7 +237,7 @@
     .formula-sub .pill-code {
       font-family: var(--font-mono);
       background: var(--surface-2);
-      padding: 3px 8px;
+      padding: 4px 9px;
       border-radius: 8px;
       font-weight: 700;
       color: var(--text);
@@ -271,7 +251,7 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
     }
 
     .tab-btn {
@@ -280,7 +260,8 @@
       color: var(--muted);
       font-weight: 700;
       font-size: 14px;
-      padding: 9px 16px;
+      min-height: 44px;
+      padding: 8px 16px;
       border-radius: 999px;
       cursor: pointer;
     }
@@ -293,9 +274,37 @@
 
     .main-grid {
       display: grid;
-      grid-template-columns: 1.65fr 1fr;
-      gap: 16px;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 12px;
       align-items: start;
+    }
+
+    .main-grid.controls-collapsed {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .main-grid.controls-collapsed .side-stack {
+      display: none;
+    }
+
+    .app.theater-mode header.top-bar,
+    .app.theater-mode .tabs,
+    .app.theater-mode .side-stack {
+      display: none;
+    }
+
+    .app.theater-mode {
+      max-width: 100vw;
+      padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+    }
+
+    .app.theater-mode .main-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .app.theater-mode svg#scene {
+      max-height: calc(100dvh - 134px);
+      width: 100%;
     }
 
     .panel { overflow: hidden; }
@@ -314,18 +323,20 @@
     .mode-switch {
       display: inline-flex;
       background: var(--surface-2);
-      padding: 3px;
+      padding: 4px;
       border-radius: 999px;
       border: 1px solid var(--border);
+      gap: 2px;
     }
 
     .mode-switch button {
       border: none;
       background: transparent;
-      padding: 6px 14px;
+      min-height: 38px;
+      padding: 7px 16px;
       border-radius: 999px;
       font-weight: 700;
-      font-size: 13px;
+      font-size: 13.5px;
       cursor: pointer;
       color: var(--muted);
     }
@@ -340,29 +351,23 @@
       display: flex;
       flex-wrap: wrap;
       gap: 12px;
-      font-size: 12.5px;
+      font-size: 13px;
       color: var(--muted);
       font-weight: 600;
     }
 
-    .legend-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 11px; height: 11px; border-radius: 50%; }
 
     svg#scene {
       width: 100%;
+      min-height: 420px;
+      max-height: 76dvh;
       height: auto;
       display: block;
       background: #ffffff;
       user-select: none;
+      -webkit-user-select: none;
       touch-action: none;
     }
 
@@ -370,7 +375,7 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       padding: 12px 16px;
       border-top: 1px solid var(--border);
       background: #f8fafc;
@@ -381,12 +386,17 @@
       background: var(--surface);
       color: var(--text);
       font-weight: 700;
-      font-size: 13px;
-      padding: 7px 12px;
+      font-size: 13.5px;
+      min-height: 44px;
+      padding: 8px 14px;
       border-radius: var(--radius-sm);
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
 
+    .btn:active { transform: scale(0.98); }
     .btn:hover { background: var(--surface-2); }
     .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
     .btn-accent { background: var(--teal); color: #fff; border-color: var(--teal); }
@@ -394,13 +404,22 @@
     .dim-toggle {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      font-size: 13px;
+      gap: 8px;
+      font-size: 13.5px;
       font-weight: 700;
-      padding: 6px 10px;
+      min-height: 44px;
+      padding: 6px 12px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border);
       background: var(--surface);
+      cursor: pointer;
+    }
+
+    .dim-toggle input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin: 0;
+      accent-color: var(--primary);
       cursor: pointer;
     }
 
@@ -410,17 +429,12 @@
       font-weight: 700;
       color: var(--teal);
       background: #ccfbf1;
-      padding: 4px 10px;
+      padding: 6px 12px;
       border-radius: 999px;
       font-variant-numeric: tabular-nums;
     }
 
-    .side-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
+    .side-stack { display: flex; flex-direction: column; gap: 14px; }
     .card-pad { padding: 16px 18px; }
 
     .card-head {
@@ -431,30 +445,23 @@
       margin-bottom: 10px;
     }
 
-    .card-title {
-      font-size: 14px;
-      font-weight: 800;
-      margin: 0;
-    }
+    .card-title { font-size: 14.5px; font-weight: 800; margin: 0; }
 
     .preset-badge {
       font-size: 12px;
       font-weight: 700;
-      padding: 3px 9px;
+      padding: 4px 10px;
       border-radius: 999px;
       background: var(--primary-soft);
       color: var(--primary);
     }
 
-    .preset-badge.custom {
-      background: #f1f5f9;
-      color: var(--muted);
-    }
+    .preset-badge.custom { background: #f1f5f9; color: var(--muted); }
 
     .presets {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      gap: 9px;
       margin-bottom: 10px;
     }
 
@@ -463,24 +470,15 @@
       background: #f8fafc;
       color: var(--text);
       border-radius: var(--radius-sm);
-      padding: 8px 10px;
+      min-height: 54px;
+      padding: 9px 11px;
       text-align: left;
       cursor: pointer;
       transition: all 0.14s ease;
     }
 
-    .preset-btn strong {
-      display: block;
-      font-size: 12.5px;
-      font-weight: 800;
-    }
-
-    .preset-btn span {
-      display: block;
-      font-size: 11px;
-      color: var(--muted);
-      font-family: var(--font-mono);
-    }
+    .preset-btn strong { display: block; font-size: 13px; font-weight: 800; }
+    .preset-btn span { display: block; font-size: 11.5px; color: var(--muted); font-family: var(--font-mono); }
 
     .preset-btn.active {
       background: var(--primary-soft);
@@ -489,43 +487,85 @@
     }
 
     .preset-summary {
-      font-size: 12.5px;
+      font-size: 13px;
       color: var(--muted);
       background: #f8fafc;
       border: 1px solid #e2e8f0;
       border-radius: var(--radius-sm);
-      padding: 8px 10px;
-      margin-bottom: 12px;
+      padding: 9px 12px;
+      margin-bottom: 14px;
       font-variant-numeric: tabular-nums;
     }
 
-    .slider-group { margin-bottom: 12px; }
+    .slider-group { margin-bottom: 15px; }
     .slider-group:last-child { margin-bottom: 0; }
 
     .slider-head {
       display: flex;
       justify-content: space-between;
-      font-size: 13px;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
       font-weight: 700;
-      margin-bottom: 4px;
+      margin-bottom: 6px;
     }
 
-    .slider-head .val {
-      font-family: var(--font-mono);
-      color: var(--primary);
+    .slider-head .val { font-family: var(--font-mono); color: var(--primary); white-space: nowrap; }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 36px;
+      background: transparent;
+      cursor: pointer;
+      touch-action: none;
+      margin: 0;
     }
 
-    input[type="range"] { width: 100%; accent-color: var(--primary); }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 10px;
+      border-radius: 999px;
+      background: #cbd5e1;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+      margin-top: -9px;
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 10px;
+      border-radius: 999px;
+      background: #cbd5e1;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+    }
 
     .metrics-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
+      gap: 9px;
     }
 
     .metric {
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
+      min-height: 64px;
       padding: 10px 12px;
       background: #f8fafc;
       cursor: pointer;
@@ -550,8 +590,8 @@
       box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.18);
     }
 
-    .metric-label { font-size: 11.5px; color: var(--muted); font-weight: 700; }
-    .metric-val { font-family: var(--font-mono); font-size: 18px; font-weight: 800; }
+    .metric-label { font-size: 12px; color: var(--muted); font-weight: 700; }
+    .metric-val { font-family: var(--font-mono); font-size: 19px; font-weight: 800; }
 
     .subst-box {
       margin-top: 12px;
@@ -576,17 +616,15 @@
       border-radius: var(--radius-sm);
     }
 
-    .subst-line-wrap.flash {
-      animation: substFlash 0.45s ease-out;
-    }
+    .subst-line-wrap.flash { animation: substFlash 0.45s ease-out; }
 
     .status-pill {
       display: inline-block;
       margin-top: 10px;
       font-family: var(--font-sans);
-      font-size: 12.5px;
+      font-size: 13px;
       font-weight: 700;
-      padding: 4px 10px;
+      padding: 5px 12px;
       border-radius: 999px;
       background: #e2e8f0;
       color: #0f172a;
@@ -626,11 +664,7 @@
       transition: opacity 0.48s ease, transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .step-card.revealed {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
+    .step-card.revealed { opacity: 1; transform: translateY(0); }
     .step-card h3 { margin: 0 0 8px; font-size: 15px; }
     .step-card p { margin: 0; font-size: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 
@@ -645,9 +679,15 @@
       box-shadow: var(--shadow-sm);
     }
 
+    @media (max-width: 1180px) { .main-grid { grid-template-columns: minmax(0, 1fr) 295px; } }
     @media (max-width: 960px) {
       header.top-bar, .main-grid { grid-template-columns: 1fr; }
-      .seq-status { margin-left: 0; }
+      .seq-status { margin-left: 0; width: 100%; text-align: center; }
+      .presets { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 640px) {
+      .presets { grid-template-columns: 1fr 1fr; }
+      .anim-toolbar .btn { flex: 1 1 auto; }
     }
   </style>
 </head>
@@ -658,7 +698,7 @@
         <div class="badge">高校物理・波動（幾何光学）</div>
         <h1>球面鏡の公式 アニメーション教材</h1>
         <p class="subtitle">
-          鏡頂点 O からの距離 <strong>a</strong>（下側）と像距離 <strong>b</strong>（上側）を独立ループで常時アニメーション表示。物体はドラッグで直接移動できます。
+          鏡頂点 O からの距離 <strong>a</strong>（下側）と像距離 <strong>b</strong>（上側）を計測アニメ表示。物体は指やペンでドラッグして直接動かせます。
         </p>
       </div>
 
@@ -707,6 +747,8 @@
     <div class="tabs">
       <button type="button" class="tab-btn active" id="tabSim">アニメーション実験室</button>
       <button type="button" class="tab-btn" id="tabDerive">相似三角形による公式導出</button>
+      <button type="button" class="btn" id="btnToggleControls" aria-pressed="false" style="margin-left:auto;">コントロールを隠す</button>
+      <button type="button" class="btn btn-accent" id="btnTheater" aria-pressed="false">拡大表示（シアター）</button>
     </div>
 
     <div class="main-grid" id="simView">
@@ -754,8 +796,9 @@
           </label>
           <button type="button" class="btn btn-primary" id="btnRayPlay">光線ステップ再生</button>
           <button type="button" class="btn" id="btnRayStep">次へ</button>
+          <button type="button" class="btn" id="btnMeasureReplay">計測アニメ再生</button>
           <button type="button" class="btn" id="btnRayReset">リセット</button>
-          <span class="seq-status" id="seqStatus">Phase 0: リアルタイム追従</span>
+          <span class="seq-status" id="seqStatus">完了表示（3光線・a/b寸法確定）</span>
         </div>
       </section>
 
@@ -919,9 +962,9 @@
     (() => {
       const VIEW_W = 960;
       const VIEW_H = 540;
-      const MIRROR_X = 760;
-      const AXIS_Y = 275;
-      const PX_PER_CM = 10.5;
+      const MIRROR_X = 775;
+      const AXIS_Y = 274;
+      const PX_PER_CM = 11.2;
 
       const PRESETS = {
         outside: { id: 'outside', label: '凹：中心外実像', mirrorType: 'concave', a: 36, fAbs: 15, y: 88 },
@@ -940,6 +983,8 @@
         activePreset: 'outside',
         rayStep: 3,
         rayPlaying: false,
+        rayProgress: 1,
+        photonPhase: 0,
         dragging: false,
 
         showDim: true,
@@ -1032,21 +1077,33 @@
         return `${kind}・${scale}`;
       }
 
-      function startABSequence() {
+      function startABSequence(playAnim = true) {
         const phys = computePhysics();
-        state.seqActive = false;
-        state.seqTime = state.seqDuration;
-        state.pulseRadius = 0;
-        state.pulseAlpha = 0;
-        state.axisGlowAlpha = 0;
-        state.barProgA = 1;
-        state.barProgB = 1;
-        state.animA = state.a;
-        state.animB = phys.isInfinite ? 0 : phys.b;
-        state.animBValid = !phys.isInfinite;
-        state.highlightFormula = false;
-        state.rayPlaying = false;
-        state.rayStep = 3;
+        if (playAnim) {
+          state.seqActive = true;
+          state.seqTime = 0;
+          state.barProgA = 0;
+          state.barProgB = 0;
+          state.animA = 0;
+          state.animB = 0;
+          state.animBValid = false;
+          state.pulseRadius = 12;
+          state.pulseAlpha = 0.9;
+          state.axisGlowAlpha = 1;
+          state.highlightFormula = false;
+        } else {
+          state.seqActive = false;
+          state.seqTime = state.seqDuration;
+          state.pulseRadius = 0;
+          state.pulseAlpha = 0;
+          state.axisGlowAlpha = 0;
+          state.barProgA = 1;
+          state.barProgB = 1;
+          state.animA = state.a;
+          state.animB = phys.isInfinite ? 0 : phys.b;
+          state.animBValid = !phys.isInfinite;
+          state.highlightFormula = false;
+        }
       }
 
       function applyPreset(presetKey) {
@@ -1059,7 +1116,10 @@
         state.y = Math.max(Number(sliderY.min), Math.min(Number(sliderY.max), p.y));
         state.pinnedCard = null;
         state.activeCard = null;
-        startABSequence();
+        state.rayPlaying = false;
+        state.rayStep = 3;
+        state.rayProgress = 1;
+        startABSequence(true);
         renderScene();
       }
 
@@ -1134,6 +1194,26 @@
         if (state.mirrorType === 'concave') drawPt(cx, 'C', '#475569');
       }
 
+      function drawAnimatedRay(x1, y1, x2, y2, color, prog, dash = '', showPhoton = false) {
+        const clamped = Math.max(0, Math.min(1, prog));
+        if (clamped <= 0.001) return;
+        const cx = x1 + (x2 - x1) * clamped;
+        const cy = y1 + (y2 - y1) * clamped;
+        rayLayer.appendChild(el('line', {
+          x1, y1, x2: cx, y2: cy,
+          stroke: color, 'stroke-width': 2.6, 'stroke-linecap': 'round',
+          'stroke-dasharray': dash, opacity: 0.9
+        }));
+        if (showPhoton) {
+          const p = (state.photonPhase + (x1 % 7) * 0.13) % 1;
+          const px = x1 + (x2 - x1) * p;
+          const py = y1 + (y2 - y1) * p;
+          rayLayer.appendChild(el('circle', {
+            cx: px, cy: py, r: 4.4, fill: '#ffffff', stroke: color, 'stroke-width': 2.4
+          }));
+        }
+      }
+
       function drawRays(phys, objX, objTopY) {
         rayLayer.innerHTML = '';
         if (state.rayStep <= 0) return;
@@ -1143,42 +1223,74 @@
         const imgX = hasImg ? MIRROR_X - phys.b * PX_PER_CM : null;
         const imgTopY = hasImg ? AXIS_Y - (state.y * (-phys.b / phys.a)) : null;
 
-        const addLine = (x1, y1, x2, y2, color, dash = '') => {
-          rayLayer.appendChild(el('line', {
-            x1, y1, x2, y2, stroke: color, 'stroke-width': 2.2, 'stroke-dasharray': dash, opacity: 0.85
-          }));
+        const segProg = (stepIndex) => {
+          if (state.rayStep > stepIndex) return 1;
+          if (state.rayStep === stepIndex) return state.rayProgress;
+          return 0;
         };
 
-        if (state.rayStep >= 1) {
-          addLine(objX, objTopY, MIRROR_X, objTopY, '#0284c7');
+        // 1. 光軸平行光線 → 鏡頂点 → 焦点方向へ反射
+        const p1 = segProg(1);
+        if (p1 > 0) {
           const slope = (AXIS_Y - objTopY) / (fx - MIRROR_X);
-          addLine(MIRROR_X, objTopY, 35, objTopY + slope * (35 - MIRROR_X), '#0284c7');
-          if (hasImg) addLine(MIRROR_X, objTopY, imgX, imgTopY, '#0284c7', '6 5');
+          const endX = 35;
+          const endY = objTopY + slope * (endX - MIRROR_X);
+          const incP = Math.min(1, p1 * 2);
+          const refP = Math.max(0, (p1 - 0.5) * 2);
+          drawAnimatedRay(objX, objTopY, MIRROR_X, objTopY, '#0284c7', incP, '', state.rayPlaying);
+          if (refP > 0) {
+            drawAnimatedRay(MIRROR_X, objTopY, endX, endY, '#0284c7', refP, '', state.rayPlaying);
+            if (hasImg) drawAnimatedRay(MIRROR_X, objTopY, imgX, imgTopY, '#0284c7', refP, '6 5', false);
+          }
         }
-        if (state.rayStep >= 2) {
-          addLine(objX, objTopY, MIRROR_X, AXIS_Y, '#16a34a');
+
+        // 2. 鏡頂点 O へ向かう光線 → 対称反射
+        const p2 = segProg(2);
+        if (p2 > 0) {
           const slope = (AXIS_Y - objTopY) / (MIRROR_X - objX);
-          addLine(MIRROR_X, AXIS_Y, 35, AXIS_Y + slope * (35 - MIRROR_X), '#16a34a');
-          if (hasImg) addLine(MIRROR_X, AXIS_Y, imgX, imgTopY, '#16a34a', '6 5');
+          const endX = 35;
+          const endY = AXIS_Y + slope * (endX - MIRROR_X);
+          const incP = Math.min(1, p2 * 2);
+          const refP = Math.max(0, (p2 - 0.5) * 2);
+          drawAnimatedRay(objX, objTopY, MIRROR_X, AXIS_Y, '#16a34a', incP, '', state.rayPlaying);
+          if (refP > 0) {
+            drawAnimatedRay(MIRROR_X, AXIS_Y, endX, endY, '#16a34a', refP, '', state.rayPlaying);
+            if (hasImg) drawAnimatedRay(MIRROR_X, AXIS_Y, imgX, imgTopY, '#16a34a', refP, '6 5', false);
+          }
         }
-        if (state.rayStep >= 3 && Math.abs(objX - fx) > 4) {
+
+        // 3. 焦点 F を通る光線 → 光軸平行反射
+        const p3 = segProg(3);
+        if (p3 > 0 && Math.abs(objX - fx) > 4) {
           const slope = (AXIS_Y - objTopY) / (fx - objX);
           const hitY = objTopY + slope * (MIRROR_X - objX);
-          addLine(objX, objTopY, MIRROR_X, hitY, '#d97706');
-          addLine(MIRROR_X, hitY, 35, hitY, '#d97706');
-          if (hasImg) addLine(MIRROR_X, hitY, imgX, imgTopY, '#d97706', '6 5');
+          const incP = Math.min(1, p3 * 2);
+          const refP = Math.max(0, (p3 - 0.5) * 2);
+          drawAnimatedRay(objX, objTopY, MIRROR_X, hitY, '#d97706', incP, '', state.rayPlaying);
+          if (refP > 0) {
+            drawAnimatedRay(MIRROR_X, hitY, 35, hitY, '#d97706', refP, '', state.rayPlaying);
+            if (hasImg) drawAnimatedRay(MIRROR_X, hitY, imgX, imgTopY, '#d97706', refP, '6 5', false);
+          }
         }
       }
 
       function drawActors(phys, objX, objTopY) {
         actorLayer.innerHTML = '';
+
+        actorLayer.appendChild(el('line', {
+          x1: objX, y1: AXIS_Y + 12, x2: objX, y2: objTopY - 24,
+          stroke: '#1d4ed8', 'stroke-width': 44, 'stroke-linecap': 'round',
+          opacity: state.dragging ? 0.16 : 0.04,
+          style: `cursor:${state.dragging ? 'grabbing' : 'grab'};`
+        }));
+
         actorLayer.appendChild(el('line', {
           x1: objX, y1: AXIS_Y, x2: objX, y2: objTopY,
-          stroke: '#1d4ed8', 'stroke-width': 5.5, 'stroke-linecap': 'round',
-          'marker-end': 'url(#arrObj)', style: 'cursor:grab;'
+          stroke: '#1d4ed8', 'stroke-width': state.dragging ? 8.5 : 6.5, 'stroke-linecap': 'round',
+          'marker-end': 'url(#arrObj)', style: `cursor:${state.dragging ? 'grabbing' : 'grab'};`
         }));
-        const tObj = el('text', { x: objX, y: objTopY - 12, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 800, fill: '#1d4ed8' });
-        tObj.textContent = '物体（ドラッグ可）';
+        const tObj = el('text', { x: objX, y: objTopY - 16, 'text-anchor': 'middle', 'font-size': 16.5, 'font-weight': 900, fill: '#1d4ed8' });
+        tObj.textContent = state.dragging ? '移動中…' : '物体（ドラッグ可）';
         actorLayer.appendChild(tObj);
 
         if (phys.isInfinite || !state.animBValid) return;
@@ -1193,13 +1305,13 @@
 
         actorLayer.appendChild(el('line', {
           x1: imgX, y1: AXIS_Y, x2: imgX, y2: imgTopY,
-          stroke: col, 'stroke-width': 5, 'stroke-linecap': 'round',
+          stroke: col, 'stroke-width': 6, 'stroke-linecap': 'round',
           'stroke-dasharray': isVirtual ? '7 5' : '',
           'marker-end': isVirtual ? 'url(#arrVirt)' : 'url(#arrReal)'
         }));
         const tImg = el('text', {
-          x: imgX, y: isVirtual ? imgTopY - 12 : imgTopY + 22,
-          'text-anchor': 'middle', 'font-size': 13.5, 'font-weight': 800, fill: col
+          x: imgX, y: isVirtual ? imgTopY - 15 : imgTopY + 26,
+          'text-anchor': 'middle', 'font-size': 16, 'font-weight': 900, fill: col
         });
         tImg.textContent = isVirtual ? '虚像' : '実像';
         actorLayer.appendChild(tImg);
@@ -1266,16 +1378,16 @@
           }));
 
           const labelA = `a = ${curA.toFixed(1)} cm`;
-          pillW = Math.max(128, labelA.length * 9.4);
+          pillW = Math.max(146, labelA.length * 10.6);
           const midAX = (MIRROR_X + barObjX) / 2;
           const needLeaderA = spanA < pillW + 16;
           pxA = needLeaderA
             ? Math.max(pillW / 2 + 16, barObjX - pillW / 2 - 12)
             : Math.max(pillW / 2 + 16, Math.min(VIEW_W - pillW / 2 - 16, midAX));
-          pyA = needLeaderA ? yA + 36 : yA;
+          pyA = needLeaderA ? yA + 40 : yA;
 
           if (needLeaderA) {
-            dimLayer.appendChild(el('line', { x1: midAX, y1: yA, x2: pxA, y2: pyA - 17, stroke: colA, 'stroke-width': 1.8, 'stroke-dasharray': '3 2' }));
+            dimLayer.appendChild(el('line', { x1: midAX, y1: yA, x2: pxA, y2: pyA - 20, stroke: colA, 'stroke-width': 2, 'stroke-dasharray': '3 2' }));
           }
 
           const gA = el('g', { filter: 'url(#pillShadow)', style: 'cursor:pointer;' });
@@ -1283,11 +1395,11 @@
           gA.addEventListener('mouseleave', () => { if (state.activeCard === 'a') state.activeCard = null; });
           gA.addEventListener('click', () => { state.pinnedCard = state.pinnedCard === 'a' ? null : 'a'; });
           gA.appendChild(el('rect', {
-            x: pxA - pillW / 2, y: pyA - 17, width: pillW, height: 34, rx: 17,
-            fill: '#ffffff', stroke: colA, 'stroke-width': effectiveCard === 'a' ? 3.8 : 2.6
+            x: pxA - pillW / 2, y: pyA - 20, width: pillW, height: 40, rx: 20,
+            fill: '#ffffff', stroke: colA, 'stroke-width': effectiveCard === 'a' ? 4.2 : 3
           }));
           const tA = el('text', {
-            x: pxA, y: pyA + 6, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 900, fill: colA,
+            x: pxA, y: pyA + 6.5, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 900, fill: colA,
             'font-variant-numeric': 'tabular-nums'
           });
           tA.textContent = labelA;
@@ -1342,19 +1454,19 @@
           const sign = curB >= 0 ? '+' : '-';
           const tag = isVirtual ? '虚像' : '実像';
           const labelB = `b = ${sign}${Math.abs(curB).toFixed(1)} cm（${tag}）`;
-          const pillBW = Math.max(190, labelB.length * 9.0);
+          const pillBW = Math.max(216, labelB.length * 10.2);
           const midBX = (MIRROR_X + barImgX) / 2;
           const needLeaderB = spanB < pillBW + 16;
           let pxB = needLeaderB
             ? (isVirtual ? Math.min(VIEW_W - pillBW / 2 - 14, barImgX + pillBW / 2 + 12) : Math.max(pillBW / 2 + 14, barImgX - pillBW / 2 - 12))
             : Math.max(pillBW / 2 + 14, Math.min(VIEW_W - pillBW / 2 - 14, midBX));
-          let pyB = needLeaderB ? yB - 36 : yB;
+          let pyB = needLeaderB ? yB - 40 : yB;
 
-          if (Math.abs(pxB - pxA) < (pillBW + pillW) * 0.52 && Math.abs(pyB - pyA) < 46) {
-            pyB = Math.max(28, yB - 40);
+          if (Math.abs(pxB - pxA) < (pillBW + pillW) * 0.52 && Math.abs(pyB - pyA) < 52) {
+            pyB = Math.max(30, yB - 44);
           }
           if (needLeaderB || pyB !== yB) {
-            dimLayer.appendChild(el('line', { x1: midBX, y1: yB, x2: pxB, y2: pyB + 17, stroke: colB, 'stroke-width': 1.8, 'stroke-dasharray': '3 2' }));
+            dimLayer.appendChild(el('line', { x1: midBX, y1: yB, x2: pxB, y2: pyB + 20, stroke: colB, 'stroke-width': 2, 'stroke-dasharray': '3 2' }));
           }
 
           const gB = el('g', { filter: 'url(#pillShadow)', style: 'cursor:pointer;' });
@@ -1362,12 +1474,12 @@
           gB.addEventListener('mouseleave', () => { if (state.activeCard === cardKeyB) state.activeCard = null; });
           gB.addEventListener('click', () => { state.pinnedCard = state.pinnedCard === cardKeyB ? null : cardKeyB; });
           gB.appendChild(el('rect', {
-            x: pxB - pillBW / 2, y: pyB - 17, width: pillBW, height: 34, rx: 17,
-            fill: '#ffffff', stroke: colB, 'stroke-width': effectiveCard === cardKeyB ? 3.8 : 2.6,
+            x: pxB - pillBW / 2, y: pyB - 20, width: pillBW, height: 40, rx: 20,
+            fill: '#ffffff', stroke: colB, 'stroke-width': effectiveCard === cardKeyB ? 4.2 : 3,
             'stroke-dasharray': isVirtual ? '6 3' : ''
           }));
           const tB = el('text', {
-            x: pxB, y: pyB + 6, 'text-anchor': 'middle', 'font-size': 14.5, 'font-weight': 900, fill: colB,
+            x: pxB, y: pyB + 6.5, 'text-anchor': 'middle', 'font-size': 16.5, 'font-weight': 900, fill: colB,
             'font-variant-numeric': 'tabular-nums'
           });
           tB.textContent = labelB;
@@ -1466,12 +1578,13 @@
       }
 
       let lastTs = null;
-      let rayAccum = 0;
 
       function tick(ts) {
         if (lastTs === null) lastTs = ts;
         const dt = Math.min(0.05, (ts - lastTs) / 1000);
         lastTs = ts;
+
+        state.photonPhase = (state.photonPhase + dt * 0.9) % 1;
 
         const phys = computePhysics();
         const lerp = 1 - Math.pow(0.0008, dt);
@@ -1491,7 +1604,11 @@
             state.animB += (phys.b - state.animB) * lerp;
             state.animBValid = true;
           }
-          seqStatus.textContent = '完了表示（3光線・a/b寸法確定）';
+          if (!state.rayPlaying) {
+            seqStatus.textContent = state.rayStep === 0
+              ? '光線リセット中（次へ / 再生で描画）'
+              : `完了表示（${state.rayStep}/3光線・a/b寸法確定）`;
+          }
         } else {
           state.seqTime += dt;
           const u = state.seqTime / state.seqDuration;
@@ -1559,11 +1676,17 @@
         }
 
         if (state.rayPlaying) {
-          rayAccum += dt;
-          if (rayAccum >= 1.1) {
-            rayAccum = 0;
-            if (state.rayStep < 3) state.rayStep += 1;
-            else state.rayPlaying = false;
+          state.rayProgress += dt * 1.15;
+          seqStatus.textContent = `光線アニメ再生中（${state.rayStep}/3本目）`;
+          if (state.rayProgress >= 1) {
+            if (state.rayStep < 3) {
+              state.rayStep += 1;
+              state.rayProgress = 0;
+            } else {
+              state.rayProgress = 1;
+              state.rayPlaying = false;
+              seqStatus.textContent = '完了表示（3光線・a/b寸法確定）';
+            }
           }
         }
 
@@ -1576,10 +1699,18 @@
         return ((clientX - rect.left) / rect.width) * VIEW_W;
       }
 
+      function endDrag(e) {
+        if (!state.dragging) return;
+        state.dragging = false;
+        if (e && e.pointerId !== undefined && svg.hasPointerCapture && svg.hasPointerCapture(e.pointerId)) {
+          svg.releasePointerCapture(e.pointerId);
+        }
+      }
+
       svg.addEventListener('pointerdown', (e) => {
         const svgX = clientToSvgX(e.clientX);
         const objX = MIRROR_X - state.a * PX_PER_CM;
-        if (Math.abs(svgX - objX) < 36) {
+        if (Math.abs(svgX - objX) < 64) {
           state.dragging = true;
           state.seqActive = false;
           svg.setPointerCapture(e.pointerId);
@@ -1594,7 +1725,8 @@
         markCustomIfNeeded();
       });
 
-      svg.addEventListener('pointerup', () => { state.dragging = false; });
+      svg.addEventListener('pointerup', endDrag);
+      svg.addEventListener('pointercancel', endDrag);
 
       toggleDim.addEventListener('change', (e) => { state.showDim = e.target.checked; });
 
@@ -1615,17 +1747,22 @@
       });
 
       document.getElementById('btnRayPlay').addEventListener('click', () => {
-        state.rayStep = 0;
-        rayAccum = 0;
+        state.rayStep = 1;
+        state.rayProgress = 0;
         state.rayPlaying = true;
       });
       document.getElementById('btnRayStep').addEventListener('click', () => {
         state.rayPlaying = false;
         state.rayStep = (state.rayStep + 1) % 4;
+        state.rayProgress = state.rayStep === 0 ? 0 : 1;
+      });
+      document.getElementById('btnMeasureReplay').addEventListener('click', () => {
+        startABSequence(true);
       });
       document.getElementById('btnRayReset').addEventListener('click', () => {
         state.rayPlaying = false;
         state.rayStep = 0;
+        state.rayProgress = 0;
       });
 
       sliderA.addEventListener('input', (e) => {
@@ -1646,12 +1783,12 @@
       modeConcave.addEventListener('click', () => {
         state.mirrorType = 'concave';
         markCustomIfNeeded();
-        startABSequence();
+        startABSequence(true);
       });
       modeConvex.addEventListener('click', () => {
         state.mirrorType = 'convex';
         markCustomIfNeeded();
-        startABSequence();
+        startABSequence(true);
       });
 
       presetButtons.forEach((btn) => {
@@ -1662,6 +1799,9 @@
       const tabDerive = document.getElementById('tabDerive');
       const simView = document.getElementById('simView');
       const deriveView = document.getElementById('deriveView');
+      const appEl = document.querySelector('.app');
+      const btnToggleControls = document.getElementById('btnToggleControls');
+      const btnTheater = document.getElementById('btnTheater');
       const stepCards = [
         document.getElementById('deriveStep1'),
         document.getElementById('deriveStep2'),
@@ -1703,15 +1843,39 @@
       });
       document.getElementById('btnDeriveReplay').addEventListener('click', playDerivationAnimation);
 
+      btnToggleControls.addEventListener('click', () => {
+        const collapsed = simView.classList.toggle('controls-collapsed');
+        btnToggleControls.setAttribute('aria-pressed', String(collapsed));
+        btnToggleControls.textContent = collapsed ? 'コントロールを表示' : 'コントロールを隠す';
+      });
+
+      btnTheater.addEventListener('click', async () => {
+        const entering = !appEl.classList.contains('theater-mode');
+        appEl.classList.toggle('theater-mode', entering);
+        btnTheater.setAttribute('aria-pressed', String(entering));
+        btnTheater.textContent = entering ? '通常表示に戻る' : '拡大表示（シアター）';
+        try {
+          if (entering && document.documentElement.requestFullscreen && !document.fullscreenElement) {
+            await document.documentElement.requestFullscreen();
+          } else if (!entering && document.fullscreenElement && document.exitFullscreen) {
+            await document.exitFullscreen();
+          }
+        } catch (_) {}
+      });
+
+      document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement && appEl.classList.contains('theater-mode')) {
+          appEl.classList.remove('theater-mode');
+          btnTheater.setAttribute('aria-pressed', 'false');
+          btnTheater.textContent = '拡大表示（シアター）';
+        }
+      });
+
       drawGrid();
       applyPreset('outside');
-      state.animA = state.a;
-      const initialPhys = computePhysics();
-      state.animB = initialPhys.isInfinite ? 0 : initialPhys.b;
-      state.animBValid = !initialPhys.isInfinite;
-      state.barProgA = 1;
-      state.barProgB = 1;
+      startABSequence(false);
       state.rayStep = 3;
+      state.rayProgress = 1;
       renderScene();
       requestAnimationFrame(tick);
     })();
