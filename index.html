@@ -1,0 +1,1720 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>球面鏡の公式 アニメーション教材（高校物理・分数表示）</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-2: #eef3f9;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --primary: #2563eb;
+      --primary-soft: #dbeafe;
+      --obj: #1d4ed8;
+      --real: #ea580c;
+      --virt: #7c3aed;
+      --teal: #0f766e;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --font-sans: "Inter", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 18px 20px 44px;
+    }
+
+    header.top-bar {
+      display: grid;
+      grid-template-columns: 1.15fr 1.1fr;
+      gap: 16px;
+      align-items: stretch;
+      margin-bottom: 16px;
+    }
+
+    .title-card, .formula-card, .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .title-card, .formula-card {
+      padding: 16px 20px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: clamp(19px, 2.3vw, 25px);
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    /* ============================================================
+       分数コンポーネント (.frac) & アニメーション定義
+       ============================================================ */
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      line-height: 1.08;
+      margin: 0 3px;
+      font-variant-numeric: tabular-nums;
+      position: relative;
+    }
+
+    .frac > span:first-child {
+      padding: 0 4px 2px;
+      font-size: 0.78em;
+      font-weight: 800;
+    }
+
+    .frac > span:last-child {
+      padding: 2px 4px 0;
+      border-top: 2px solid currentColor;
+      font-size: 0.78em;
+      font-weight: 800;
+    }
+
+    .frac-sm > span:first-child,
+    .frac-sm > span:last-child {
+      font-size: 0.82em;
+      padding-left: 3px;
+      padding-right: 3px;
+    }
+
+    .frac-lg > span:first-child,
+    .frac-lg > span:last-child {
+      font-size: 0.76em;
+    }
+
+    /* 分数 b/a 全体に絶対値記号 | ... | をかけるラッパー */
+    .abs-frac {
+      display: inline-flex;
+      align-items: center;
+      padding: 0 4px;
+      margin: 0 2px;
+      border-left: 2px solid currentColor;
+      border-right: 2px solid currentColor;
+      border-radius: 2px;
+      line-height: 1;
+    }
+
+    .abs-frac > .frac {
+      margin: 0 1px;
+    }
+
+    .eq-math {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-weight: 800;
+    }
+
+    .eq-op {
+      opacity: 0.85;
+      padding: 0 1px;
+    }
+
+    .term-a { color: var(--obj); }
+    .term-b-real { color: var(--real); }
+    .term-b-virt { color: var(--virt); }
+    .term-f { color: var(--teal); }
+
+    @keyframes fracPopIn {
+      0% {
+        opacity: 0;
+        transform: translateY(10px) scale(0.9);
+      }
+      65% {
+        opacity: 1;
+        transform: translateY(-2px) scale(1.04);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes termPulse {
+      0%, 100% {
+        transform: scale(1);
+        filter: drop-shadow(0 0 0 rgba(250, 204, 21, 0));
+      }
+      50% {
+        transform: scale(1.16);
+        filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.85));
+      }
+    }
+
+    @keyframes substFlash {
+      0% {
+        background: rgba(56, 189, 248, 0.25);
+        transform: translateY(-2px);
+      }
+      100% {
+        background: transparent;
+        transform: translateY(0);
+      }
+    }
+
+    .anim-frac-in {
+      animation: fracPopIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .term-pulse {
+      display: inline-flex;
+      border-radius: 6px;
+      padding: 1px 3px;
+      animation: termPulse 0.85s ease-in-out infinite;
+    }
+
+    .term-pulse-delay-1 { animation-delay: 0.14s; }
+    .term-pulse-delay-2 { animation-delay: 0.28s; }
+
+    .formula-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 9px;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    }
+
+    .formula-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 12px;
+      font-size: clamp(16px, 1.6vw, 20px);
+    }
+
+    .formula-main {
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      background: #f1f5f9;
+      border: 1.5px solid #cbd5e1;
+      transition: all 0.25s ease;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .formula-main.highlight {
+      background: #fef9c3;
+      border-color: #eab308;
+      box-shadow: 0 0 0 4px rgba(234, 179, 8, 0.25);
+      transform: scale(1.03);
+    }
+
+    .formula-sub {
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .formula-sub .pill-code {
+      font-family: var(--font-mono);
+      background: var(--surface-2);
+      padding: 3px 8px;
+      border-radius: 8px;
+      font-weight: 700;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 14px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel { overflow: hidden; }
+
+    .canvas-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: #f8fafc;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: var(--surface-2);
+      padding: 3px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    .mode-switch button {
+      border: none;
+      background: transparent;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--muted);
+    }
+
+    .mode-switch button.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    svg#scene {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: #ffffff;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .anim-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      background: #f8fafc;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 13px;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+
+    .btn:hover { background: var(--surface-2); }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-accent { background: var(--teal); color: #fff; border-color: var(--teal); }
+
+    .dim-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+    }
+
+    .seq-status {
+      margin-left: auto;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--teal);
+      background: #ccfbf1;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .side-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card-pad { padding: 16px 18px; }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .preset-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .preset-badge.custom {
+      background: #f1f5f9;
+      color: var(--muted);
+    }
+
+    .presets {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .preset-btn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .preset-btn strong {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+
+    .preset-btn span {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+
+    .preset-btn.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+
+    .preset-summary {
+      font-size: 12.5px;
+      color: var(--muted);
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slider-group { margin-bottom: 12px; }
+    .slider-group:last-child { margin-bottom: 0; }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .slider-head .val {
+      font-family: var(--font-mono);
+      color: var(--primary);
+    }
+
+    input[type="range"] { width: 100%; accent-color: var(--primary); }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .metric {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .metric.active-a {
+      border-color: var(--obj);
+      background: #eff6ff;
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.18);
+    }
+
+    .metric.active-b-real {
+      border-color: var(--real);
+      background: #fff7ed;
+      box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.18);
+    }
+
+    .metric.active-b-virt {
+      border-color: var(--virt);
+      background: #f5f3ff;
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.18);
+    }
+
+    .metric-label { font-size: 11.5px; color: var(--muted); font-weight: 700; }
+    .metric-val { font-family: var(--font-mono); font-size: 18px; font-weight: 800; }
+
+    .subst-box {
+      margin-top: 12px;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 18px;
+      transition: box-shadow 0.25s ease, outline 0.25s ease;
+    }
+
+    .subst-box.highlight {
+      box-shadow: 0 0 0 4px rgba(234, 179, 8, 0.55);
+      outline: 2px solid #facc15;
+    }
+
+    .subst-line-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 6px;
+      border-radius: var(--radius-sm);
+    }
+
+    .subst-line-wrap.flash {
+      animation: substFlash 0.45s ease-out;
+    }
+
+    .status-pill {
+      display: inline-block;
+      margin-top: 10px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    .derivation-panel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .derivation-panel.active { display: block; }
+
+    .derive-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .derive-head h2 { margin: 0; font-size: 20px; }
+    .derive-head p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+
+    .step-card {
+      border-left: 4px solid var(--primary);
+      background: #f8fafc;
+      padding: 14px 18px;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      margin-bottom: 14px;
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.48s ease, transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .step-card.revealed {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .step-card h3 { margin: 0 0 8px; font-size: 15px; }
+    .step-card p { margin: 0; font-size: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+    .derive-formula-box {
+      display: inline-flex;
+      align-items: center;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 14px;
+      font-size: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    @media (max-width: 960px) {
+      header.top-bar, .main-grid { grid-template-columns: 1fr; }
+      .seq-status { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="top-bar">
+      <div class="title-card">
+        <div class="badge">高校物理・波動（幾何光学）</div>
+        <h1>球面鏡の公式 アニメーション教材</h1>
+        <p class="subtitle">
+          鏡頂点 O からの距離 <strong>a</strong>（下側）と像距離 <strong>b</strong>（上側）を独立ループで常時アニメーション表示。物体はドラッグで直接移動できます。
+        </p>
+      </div>
+
+      <div class="formula-card">
+        <div class="formula-row">
+          <div class="formula-main" id="formulaMain">
+            <span class="eq-math" id="headerFormulaMirror">
+              <span class="term-pulse" id="hTermA">
+                <span class="frac frac-lg term-a"><span>1</span><span>a</span></span>
+              </span>
+              <span class="eq-op">+</span>
+              <span class="term-pulse term-pulse-delay-1" id="hTermB">
+                <span class="frac frac-lg term-b-real" id="hFracB"><span>1</span><span>b</span></span>
+              </span>
+              <span class="eq-op">=</span>
+              <span class="term-pulse term-pulse-delay-2" id="hTermF">
+                <span class="frac frac-lg term-f"><span>1</span><span>f</span></span>
+              </span>
+            </span>
+          </div>
+          <div class="formula-main" id="formulaMag">
+            <span class="eq-math">
+              <span>m</span>
+              <span class="eq-op">=</span>
+              <span class="abs-frac">
+                <span class="frac frac-lg"><span>b</span><span>a</span></span>
+              </span>
+            </span>
+          </div>
+        </div>
+        <div class="formula-sub">
+          <span class="pill-code">
+            倍率比：
+            <span class="frac frac-sm"><span>|y'|</span><span>y</span></span>
+            <span class="eq-op">=</span>
+            <span class="abs-frac">
+              <span class="frac frac-sm"><span>b</span><span>a</span></span>
+            </span>
+          </span>
+          <span><code>f &gt; 0</code> 凹面鏡 / <code>f &lt; 0</code> 凸面鏡</span>
+          <span><code>b &gt; 0</code> 実像 / <code>b &lt; 0</code> 虚像</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" id="tabSim">アニメーション実験室</button>
+      <button type="button" class="tab-btn" id="tabDerive">相似三角形による公式導出</button>
+    </div>
+
+    <div class="main-grid" id="simView">
+      <section class="panel">
+        <div class="canvas-header">
+          <div class="mode-switch">
+            <button type="button" class="active" id="modeConcave" aria-pressed="true">凹面鏡 (f &gt; 0)</button>
+            <button type="button" id="modeConvex" aria-pressed="false">凸面鏡 (f &lt; 0)</button>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><span class="dot" style="background:#1d4ed8"></span>物体・a</span>
+            <span class="legend-item"><span class="dot" style="background:#ea580c"></span>実像・b(&gt;0)</span>
+            <span class="legend-item"><span class="dot" style="background:#7c3aed"></span>虚像・b(&lt;0)</span>
+          </div>
+        </div>
+
+        <svg id="scene" viewBox="0 0 960 540" aria-label="球面鏡アニメーション">
+          <defs>
+            <marker id="arrObj" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1d4ed8" />
+            </marker>
+            <marker id="arrReal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#ea580c" />
+            </marker>
+            <marker id="arrVirt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#7c3aed" />
+            </marker>
+            <filter id="pillShadow" x="-25%" y="-25%" width="150%" height="150%">
+              <feDropShadow dx="0" dy="3" stdDeviation="3.5" flood-color="#0f172a" flood-opacity="0.18" />
+            </filter>
+          </defs>
+          <g id="gridLayer"></g>
+          <g id="pulseLayer"></g>
+          <g id="markerLayer"></g>
+          <g id="rayLayer"></g>
+          <g id="actorLayer"></g>
+          <g id="dimLayer"></g>
+          <g id="mirrorLayer"></g>
+        </svg>
+
+        <div class="anim-toolbar">
+          <label class="dim-toggle" for="toggleDim">
+            <input type="checkbox" id="toggleDim" checked />
+            a・b 寸法表示
+          </label>
+          <button type="button" class="btn btn-primary" id="btnRayPlay">光線ステップ再生</button>
+          <button type="button" class="btn" id="btnRayStep">次へ</button>
+          <button type="button" class="btn" id="btnRayReset">リセット</button>
+          <span class="seq-status" id="seqStatus">Phase 0: リアルタイム追従</span>
+        </div>
+      </section>
+
+      <aside class="side-stack">
+        <div class="panel card-pad">
+          <div class="card-head">
+            <h2 class="card-title">プリセット条件</h2>
+            <span class="preset-badge" id="presetBadge">凹：中心外実像</span>
+          </div>
+          <div class="presets" id="presetList">
+            <button type="button" class="preset-btn active" data-preset="outside" aria-pressed="true">
+              <strong>凹：中心外実像 (a &gt; 2f)</strong>
+              <span>a=36, f=+15</span>
+            </button>
+            <button type="button" class="preset-btn" data-preset="center" aria-pressed="false">
+              <strong>凹：中心上実像 (a = 2f)</strong>
+              <span>a=30, f=+15</span>
+            </button>
+            <button type="button" class="preset-btn" data-preset="between" aria-pressed="false">
+              <strong>凹：焦点外実像 (f &lt; a &lt; 2f)</strong>
+              <span>a=22, f=+15</span>
+            </button>
+            <button type="button" class="preset-btn" data-preset="focus" aria-pressed="false">
+              <strong>凹：焦点上 (a = f)</strong>
+              <span>a=15, f=+15</span>
+            </button>
+            <button type="button" class="preset-btn" data-preset="inside" aria-pressed="false">
+              <strong>凹：焦点内虚像 (a &lt; f)</strong>
+              <span>a=9, f=+15</span>
+            </button>
+            <button type="button" class="preset-btn" data-preset="convex" aria-pressed="false">
+              <strong>凸：常に虚像 (f &lt; 0)</strong>
+              <span>a=24, f=-15</span>
+            </button>
+          </div>
+          <div class="preset-summary" id="presetSummary">
+            a = 36.0 cm, f = +15.0 cm → b = +25.7 cm（実像・縮小）
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-head">
+              <label for="sliderA">物体位置 a（鏡頂点 O からの距離）</label>
+              <span class="val" id="valA">36.0 cm</span>
+            </div>
+            <input type="range" id="sliderA" min="5" max="62" step="0.5" value="36" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-head">
+              <label for="sliderF">焦点距離 |f|</label>
+              <span class="val" id="valF">15.0 cm</span>
+            </div>
+            <input type="range" id="sliderF" min="8" max="26" step="0.5" value="15" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-head">
+              <label for="sliderY">物体高さ y</label>
+              <span class="val" id="valY">88 px</span>
+            </div>
+            <input type="range" id="sliderY" min="52" max="120" step="2" value="88" />
+          </div>
+        </div>
+
+        <div class="panel card-pad">
+          <div class="card-head">
+            <h2 class="card-title">計算結果・代入チェック（分数表示）</h2>
+          </div>
+          <div class="metrics-grid">
+            <div class="metric" id="cardA">
+              <div class="metric-label">物体距離 a</div>
+              <div class="metric-val" id="outA" style="color:var(--obj)">+36.0</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">焦点距離 f</div>
+              <div class="metric-val" id="outF">+15.0</div>
+            </div>
+            <div class="metric" id="cardB">
+              <div class="metric-label">像距離 b</div>
+              <div class="metric-val" id="outB">+25.7</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">倍率 m = |b/a|</div>
+              <div class="metric-val" id="outM">0.71</div>
+            </div>
+          </div>
+
+          <div class="subst-box" id="substBox">
+            <div class="subst-line-wrap" id="substLineWrap">
+              <div class="eq-math" id="substLine"></div>
+            </div>
+            <span class="status-pill" id="statusPill">倒立・実像（縮小）</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <section class="derivation-panel" id="deriveView">
+      <div class="derive-head">
+        <div>
+          <h2>相似三角形による球面鏡の公式の導出</h2>
+          <p>光軸に垂直な物体 AB（高さ y）と、球面鏡による像 A'B'（高さ y'）の関係を分数アニメーションで確認します。</p>
+        </div>
+        <button type="button" class="btn btn-accent" id="btnDeriveReplay">導出アニメ再生</button>
+      </div>
+
+      <div class="step-card" id="deriveStep1">
+        <h3>1. 頂点 O での反射の相似</h3>
+        <p>
+          △ABO ∽ △A'B'O より
+          <span class="derive-formula-box">
+            <span class="eq-math">
+              <span class="frac anim-frac-in"><span>|y'|</span><span>y</span></span>
+              <span class="eq-op">=</span>
+              <span class="abs-frac anim-frac-in" style="animation-delay:0.12s">
+                <span class="frac"><span>b</span><span>a</span></span>
+              </span>
+              <span class="eq-op">=</span>
+              <span>m</span>
+            </span>
+          </span>
+        </p>
+      </div>
+
+      <div class="step-card" id="deriveStep2">
+        <h3>2. 焦点 F を通る光線の相似</h3>
+        <p>
+          光軸平行光線が焦点 F を通るため、
+          <span class="derive-formula-box">
+            <span class="eq-math">
+              <span class="frac anim-frac-in"><span>y</span><span>a - f</span></span>
+              <span class="eq-op">=</span>
+              <span class="frac anim-frac-in" style="animation-delay:0.12s"><span>|y'|</span><span>f</span></span>
+            </span>
+          </span>
+        </p>
+      </div>
+
+      <div class="step-card" id="deriveStep3">
+        <h3>3. 辺々を整理して球面鏡の公式へ</h3>
+        <p>
+          <span class="derive-formula-box">
+            <span class="eq-math">
+              <span class="frac anim-frac-in"><span>b</span><span>a</span></span>
+              <span class="eq-op">=</span>
+              <span class="frac anim-frac-in" style="animation-delay:0.1s"><span>f</span><span>a - f</span></span>
+              <span class="eq-op">⇒</span>
+              <span class="frac anim-frac-in term-a" style="animation-delay:0.2s"><span>1</span><span>a</span></span>
+              <span class="eq-op">+</span>
+              <span class="frac anim-frac-in term-b-real" style="animation-delay:0.3s"><span>1</span><span>b</span></span>
+              <span class="eq-op">=</span>
+              <span class="frac anim-frac-in term-f" style="animation-delay:0.4s"><span>1</span><span>f</span></span>
+            </span>
+          </span>
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      const VIEW_W = 960;
+      const VIEW_H = 540;
+      const MIRROR_X = 760;
+      const AXIS_Y = 275;
+      const PX_PER_CM = 10.5;
+
+      const PRESETS = {
+        outside: { id: 'outside', label: '凹：中心外実像', mirrorType: 'concave', a: 36, fAbs: 15, y: 88 },
+        center:  { id: 'center',  label: '凹：中心上実像', mirrorType: 'concave', a: 30, fAbs: 15, y: 88 },
+        between: { id: 'between', label: '凹：焦点外実像', mirrorType: 'concave', a: 22, fAbs: 15, y: 88 },
+        focus:   { id: 'focus',   label: '凹：焦点上',     mirrorType: 'concave', a: 15, fAbs: 15, y: 88 },
+        inside:  { id: 'inside',  label: '凹：焦点内虚像', mirrorType: 'concave', a: 9,  fAbs: 15, y: 88 },
+        convex:  { id: 'convex',  label: '凸：常に虚像',   mirrorType: 'convex',  a: 24, fAbs: 15, y: 88 }
+      };
+
+      const state = {
+        mirrorType: 'concave',
+        a: 36,
+        fAbs: 15,
+        y: 88,
+        activePreset: 'outside',
+        rayStep: 3,
+        rayPlaying: false,
+        dragging: false,
+
+        showDim: true,
+        animA: 36,
+        animB: 25.7,
+        animBValid: true,
+        seqActive: false,
+        seqTime: 0,
+        seqDuration: 5.2,
+        pulseRadius: 0,
+        pulseAlpha: 0,
+        axisGlowAlpha: 0,
+        barProgA: 1,
+        barProgB: 1,
+        highlightFormula: false,
+        activeCard: null,
+        pinnedCard: null,
+        lastSubstSignature: ''
+      };
+
+      const svg = document.getElementById('scene');
+      const gridLayer = document.getElementById('gridLayer');
+      const pulseLayer = document.getElementById('pulseLayer');
+      const markerLayer = document.getElementById('markerLayer');
+      const rayLayer = document.getElementById('rayLayer');
+      const actorLayer = document.getElementById('actorLayer');
+      const dimLayer = document.getElementById('dimLayer');
+      const mirrorLayer = document.getElementById('mirrorLayer');
+
+      const seqStatus = document.getElementById('seqStatus');
+      const formulaMain = document.getElementById('formulaMain');
+      const hFracB = document.getElementById('hFracB');
+      const substBox = document.getElementById('substBox');
+      const substLineWrap = document.getElementById('substLineWrap');
+      const substLine = document.getElementById('substLine');
+      const statusPill = document.getElementById('statusPill');
+
+      const presetBadge = document.getElementById('presetBadge');
+      const presetSummary = document.getElementById('presetSummary');
+      const presetButtons = Array.from(document.querySelectorAll('.preset-btn'));
+
+      const sliderA = document.getElementById('sliderA');
+      const sliderF = document.getElementById('sliderF');
+      const sliderY = document.getElementById('sliderY');
+      const toggleDim = document.getElementById('toggleDim');
+      const valA = document.getElementById('valA');
+      const valF = document.getElementById('valF');
+      const valY = document.getElementById('valY');
+      const outA = document.getElementById('outA');
+      const outF = document.getElementById('outF');
+      const outB = document.getElementById('outB');
+      const outM = document.getElementById('outM');
+      const cardA = document.getElementById('cardA');
+      const cardB = document.getElementById('cardB');
+      const modeConcave = document.getElementById('modeConcave');
+      const modeConvex = document.getElementById('modeConvex');
+
+      function el(tag, attrs = {}) {
+        const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+        return node;
+      }
+
+      function makeFracHtml(num, den, extraClass = '', delaySec = 0) {
+        const delayStyle = delaySec > 0 ? ` style="animation-delay:${delaySec.toFixed(2)}s"` : '';
+        const animClass = delaySec > 0 ? ' anim-frac-in' : '';
+        return `<span class="frac ${extraClass}${animClass}"${delayStyle}><span>${num}</span><span>${den}</span></span>`;
+      }
+
+      function computePhysics(aVal = state.a, fAbsVal = state.fAbs, mirrorType = state.mirrorType) {
+        const f = mirrorType === 'concave' ? fAbsVal : -fAbsVal;
+        const denom = aVal - f;
+        if (Math.abs(denom) < 0.08) {
+          return { a: aVal, f, b: Infinity, m: Infinity, isInfinite: true };
+        }
+        const b = (aVal * f) / denom;
+        const m = Math.abs(b / aVal);
+        return { a: aVal, f, b, m, isInfinite: false };
+      }
+
+      function fmtSign(n, d = 1) {
+        if (!Number.isFinite(n)) return '±∞';
+        return (n >= 0 ? '+' : '-') + Math.abs(n).toFixed(d);
+      }
+
+      function describeImage(phys) {
+        if (phys.isInfinite) return '結像なし（平行光線）';
+        const kind = phys.b < 0 ? '虚像・正立' : '実像・倒立';
+        const scale = phys.m >= 1.02 ? '拡大' : (phys.m <= 0.98 ? '縮小' : '等倍');
+        return `${kind}・${scale}`;
+      }
+
+      function startABSequence() {
+        const phys = computePhysics();
+        state.seqActive = false;
+        state.seqTime = state.seqDuration;
+        state.pulseRadius = 0;
+        state.pulseAlpha = 0;
+        state.axisGlowAlpha = 0;
+        state.barProgA = 1;
+        state.barProgB = 1;
+        state.animA = state.a;
+        state.animB = phys.isInfinite ? 0 : phys.b;
+        state.animBValid = !phys.isInfinite;
+        state.highlightFormula = false;
+        state.rayPlaying = false;
+        state.rayStep = 3;
+      }
+
+      function applyPreset(presetKey) {
+        const p = PRESETS[presetKey];
+        if (!p) return;
+        state.activePreset = p.id;
+        state.mirrorType = p.mirrorType;
+        state.a = Math.max(Number(sliderA.min), Math.min(Number(sliderA.max), p.a));
+        state.fAbs = Math.max(Number(sliderF.min), Math.min(Number(sliderF.max), p.fAbs));
+        state.y = Math.max(Number(sliderY.min), Math.min(Number(sliderY.max), p.y));
+        state.pinnedCard = null;
+        state.activeCard = null;
+        startABSequence();
+        renderScene();
+      }
+
+      function markCustomIfNeeded() {
+        const matched = Object.values(PRESETS).find((p) => (
+          p.mirrorType === state.mirrorType &&
+          Math.abs(p.a - state.a) < 0.05 &&
+          Math.abs(p.fAbs - state.fAbs) < 0.05 &&
+          Math.abs(p.y - state.y) < 0.5
+        ));
+        state.activePreset = matched ? matched.id : null;
+      }
+
+      function drawGrid() {
+        gridLayer.innerHTML = '';
+        for (let x = 40; x <= VIEW_W - 20; x += 40) {
+          gridLayer.appendChild(el('line', { x1: x, y1: 18, x2: x, y2: VIEW_H - 18, stroke: '#eef2f7', 'stroke-width': 1 }));
+        }
+        for (let y = 35; y <= VIEW_H - 25; y += 40) {
+          gridLayer.appendChild(el('line', { x1: 20, y1: y, x2: VIEW_W - 20, y2: y, stroke: '#eef2f7', 'stroke-width': 1 }));
+        }
+        gridLayer.appendChild(el('line', {
+          x1: 24, y1: AXIS_Y, x2: VIEW_W - 24, y2: AXIS_Y,
+          stroke: '#334155', 'stroke-width': 2.2, 'stroke-dasharray': '10 6'
+        }));
+        const oTxt = el('text', { x: MIRROR_X + 14, y: AXIS_Y + 22, 'font-size': 15, 'font-weight': 800, fill: '#0f172a' });
+        oTxt.textContent = 'O';
+        gridLayer.appendChild(oTxt);
+      }
+
+      function drawMirror(phys) {
+        mirrorLayer.innerHTML = '';
+        const rPx = Math.max(140, Math.min(340, Math.abs(phys.f) * 2 * PX_PER_CM));
+        const halfAngle = 0.44;
+        const cx = state.mirrorType === 'concave' ? MIRROR_X - rPx : MIRROR_X + rPx;
+
+        const pts = [];
+        const steps = 40;
+        for (let i = 0; i <= steps; i++) {
+          const t = -halfAngle + (2 * halfAngle * i) / steps;
+          const x = state.mirrorType === 'concave' ? cx + rPx * Math.cos(t) : cx - rPx * Math.cos(t);
+          const y = AXIS_Y + rPx * Math.sin(t);
+          pts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
+        }
+        mirrorLayer.appendChild(el('path', {
+          d: pts.join(' '), fill: 'none', stroke: '#0f172a', 'stroke-width': 5, 'stroke-linecap': 'round'
+        }));
+
+        for (let i = 2; i < steps; i += 3) {
+          const t = -halfAngle + (2 * halfAngle * i) / steps;
+          const x = state.mirrorType === 'concave' ? cx + rPx * Math.cos(t) : cx - rPx * Math.cos(t);
+          const y = AXIS_Y + rPx * Math.sin(t);
+          const dx = state.mirrorType === 'concave' ? 9 : -9;
+          mirrorLayer.appendChild(el('line', { x1: x, y1: y, x2: x + dx, y2: y + 7, stroke: '#64748b', 'stroke-width': 2 }));
+        }
+      }
+
+      function drawMarkers(phys) {
+        markerLayer.innerHTML = '';
+        const fx = MIRROR_X - phys.f * PX_PER_CM;
+        const cx = MIRROR_X - 2 * phys.f * PX_PER_CM;
+
+        const drawPt = (x, label, color) => {
+          if (x < 30 || x > VIEW_W - 30) return;
+          markerLayer.appendChild(el('circle', { cx: x, cy: AXIS_Y, r: 5.5, fill: color }));
+          const t = el('text', { x, y: AXIS_Y + 24, 'text-anchor': 'middle', 'font-size': 13.5, 'font-weight': 800, fill: color });
+          t.textContent = label;
+          markerLayer.appendChild(t);
+        };
+
+        drawPt(fx, 'F', '#0f766e');
+        if (state.mirrorType === 'concave') drawPt(cx, 'C', '#475569');
+      }
+
+      function drawRays(phys, objX, objTopY) {
+        rayLayer.innerHTML = '';
+        if (state.rayStep <= 0) return;
+
+        const fx = MIRROR_X - phys.f * PX_PER_CM;
+        const hasImg = !phys.isInfinite && Math.abs(phys.b) < 120;
+        const imgX = hasImg ? MIRROR_X - phys.b * PX_PER_CM : null;
+        const imgTopY = hasImg ? AXIS_Y - (state.y * (-phys.b / phys.a)) : null;
+
+        const addLine = (x1, y1, x2, y2, color, dash = '') => {
+          rayLayer.appendChild(el('line', {
+            x1, y1, x2, y2, stroke: color, 'stroke-width': 2.2, 'stroke-dasharray': dash, opacity: 0.85
+          }));
+        };
+
+        if (state.rayStep >= 1) {
+          addLine(objX, objTopY, MIRROR_X, objTopY, '#0284c7');
+          const slope = (AXIS_Y - objTopY) / (fx - MIRROR_X);
+          addLine(MIRROR_X, objTopY, 35, objTopY + slope * (35 - MIRROR_X), '#0284c7');
+          if (hasImg) addLine(MIRROR_X, objTopY, imgX, imgTopY, '#0284c7', '6 5');
+        }
+        if (state.rayStep >= 2) {
+          addLine(objX, objTopY, MIRROR_X, AXIS_Y, '#16a34a');
+          const slope = (AXIS_Y - objTopY) / (MIRROR_X - objX);
+          addLine(MIRROR_X, AXIS_Y, 35, AXIS_Y + slope * (35 - MIRROR_X), '#16a34a');
+          if (hasImg) addLine(MIRROR_X, AXIS_Y, imgX, imgTopY, '#16a34a', '6 5');
+        }
+        if (state.rayStep >= 3 && Math.abs(objX - fx) > 4) {
+          const slope = (AXIS_Y - objTopY) / (fx - objX);
+          const hitY = objTopY + slope * (MIRROR_X - objX);
+          addLine(objX, objTopY, MIRROR_X, hitY, '#d97706');
+          addLine(MIRROR_X, hitY, 35, hitY, '#d97706');
+          if (hasImg) addLine(MIRROR_X, hitY, imgX, imgTopY, '#d97706', '6 5');
+        }
+      }
+
+      function drawActors(phys, objX, objTopY) {
+        actorLayer.innerHTML = '';
+        actorLayer.appendChild(el('line', {
+          x1: objX, y1: AXIS_Y, x2: objX, y2: objTopY,
+          stroke: '#1d4ed8', 'stroke-width': 5.5, 'stroke-linecap': 'round',
+          'marker-end': 'url(#arrObj)', style: 'cursor:grab;'
+        }));
+        const tObj = el('text', { x: objX, y: objTopY - 12, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 800, fill: '#1d4ed8' });
+        tObj.textContent = '物体（ドラッグ可）';
+        actorLayer.appendChild(tObj);
+
+        if (phys.isInfinite || !state.animBValid) return;
+        const imgX = MIRROR_X - state.animB * PX_PER_CM;
+        if (imgX < 25 || imgX > VIEW_W - 25) return;
+
+        const isVirtual = state.animB < 0;
+        const mag = Math.min(2.4, Math.abs(state.animB / Math.max(0.5, state.animA)));
+        const h = state.y * mag;
+        const imgTopY = isVirtual ? AXIS_Y - h : AXIS_Y + h;
+        const col = isVirtual ? '#7c3aed' : '#ea580c';
+
+        actorLayer.appendChild(el('line', {
+          x1: imgX, y1: AXIS_Y, x2: imgX, y2: imgTopY,
+          stroke: col, 'stroke-width': 5, 'stroke-linecap': 'round',
+          'stroke-dasharray': isVirtual ? '7 5' : '',
+          'marker-end': isVirtual ? 'url(#arrVirt)' : 'url(#arrReal)'
+        }));
+        const tImg = el('text', {
+          x: imgX, y: isVirtual ? imgTopY - 12 : imgTopY + 22,
+          'text-anchor': 'middle', 'font-size': 13.5, 'font-weight': 800, fill: col
+        });
+        tImg.textContent = isVirtual ? '虚像' : '実像';
+        actorLayer.appendChild(tImg);
+      }
+
+      function renderDimensionOverlay(phys) {
+        dimLayer.innerHTML = '';
+        pulseLayer.innerHTML = '';
+        if (!state.showDim) return;
+
+        if (state.axisGlowAlpha > 0.01) {
+          dimLayer.appendChild(el('line', {
+            x1: 28, y1: AXIS_Y, x2: VIEW_W - 28, y2: AXIS_Y,
+            stroke: '#0f766e', 'stroke-width': 7, opacity: state.axisGlowAlpha * 0.25, 'stroke-linecap': 'round'
+          }));
+          dimLayer.appendChild(el('line', {
+            x1: MIRROR_X, y1: 42, x2: MIRROR_X, y2: VIEW_H - 42,
+            stroke: '#0f766e', 'stroke-width': 2.5, 'stroke-dasharray': '6 4',
+            opacity: Math.min(1, state.axisGlowAlpha * 1.1)
+          }));
+        }
+
+        if (state.pulseAlpha > 0.01) {
+          pulseLayer.appendChild(el('circle', {
+            cx: MIRROR_X, cy: AXIS_Y, r: state.pulseRadius,
+            fill: 'none', stroke: '#0f766e', 'stroke-width': 3.5, opacity: state.pulseAlpha
+          }));
+        }
+
+        const effectiveCard = state.pinnedCard || state.activeCard;
+        const getAnimatedEndX = (targetX, prog) => {
+          const clampedProg = Math.max(0, Math.min(1, prog));
+          return MIRROR_X + (targetX - MIRROR_X) * clampedProg;
+        };
+
+        const curA = Math.max(0, state.animA);
+        const targetObjX = MIRROR_X - curA * PX_PER_CM;
+        const barObjX = getAnimatedEndX(targetObjX, state.barProgA);
+        const segAStart = Math.min(MIRROR_X, barObjX);
+        const segAEnd = Math.max(MIRROR_X, barObjX);
+        const spanA = segAEnd - segAStart;
+        const yA = AXIS_Y + (spanA < 130 ? 96 : 74);
+
+        const colA = '#1d4ed8';
+        let pxA = MIRROR_X - 120;
+        let pyA = yA;
+        let pillW = 132;
+
+        if (spanA > 2 || state.barProgA > 0) {
+          dimLayer.appendChild(el('rect', {
+            x: segAStart, y: AXIS_Y + 3, width: Math.max(2, spanA), height: yA - AXIS_Y - 3,
+            fill: colA, opacity: effectiveCard === 'a' ? 0.18 : 0.07
+          }));
+          for (const gx of [MIRROR_X, barObjX]) {
+            dimLayer.appendChild(el('line', {
+              x1: gx, y1: AXIS_Y + 4, x2: gx, y2: yA + 12,
+              stroke: colA, 'stroke-width': 1.6, 'stroke-dasharray': '4 3', opacity: 0.85
+            }));
+          }
+          dimLayer.appendChild(el('line', {
+            x1: MIRROR_X, y1: yA, x2: barObjX, y2: yA,
+            stroke: colA, 'stroke-width': effectiveCard === 'a' ? 5 : 4,
+            'marker-start': 'url(#arrObj)', 'marker-end': 'url(#arrObj)'
+          }));
+
+          const labelA = `a = ${curA.toFixed(1)} cm`;
+          pillW = Math.max(128, labelA.length * 9.4);
+          const midAX = (MIRROR_X + barObjX) / 2;
+          const needLeaderA = spanA < pillW + 16;
+          pxA = needLeaderA
+            ? Math.max(pillW / 2 + 16, barObjX - pillW / 2 - 12)
+            : Math.max(pillW / 2 + 16, Math.min(VIEW_W - pillW / 2 - 16, midAX));
+          pyA = needLeaderA ? yA + 36 : yA;
+
+          if (needLeaderA) {
+            dimLayer.appendChild(el('line', { x1: midAX, y1: yA, x2: pxA, y2: pyA - 17, stroke: colA, 'stroke-width': 1.8, 'stroke-dasharray': '3 2' }));
+          }
+
+          const gA = el('g', { filter: 'url(#pillShadow)', style: 'cursor:pointer;' });
+          gA.addEventListener('mouseenter', () => { state.activeCard = 'a'; });
+          gA.addEventListener('mouseleave', () => { if (state.activeCard === 'a') state.activeCard = null; });
+          gA.addEventListener('click', () => { state.pinnedCard = state.pinnedCard === 'a' ? null : 'a'; });
+          gA.appendChild(el('rect', {
+            x: pxA - pillW / 2, y: pyA - 17, width: pillW, height: 34, rx: 17,
+            fill: '#ffffff', stroke: colA, 'stroke-width': effectiveCard === 'a' ? 3.8 : 2.6
+          }));
+          const tA = el('text', {
+            x: pxA, y: pyA + 6, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 900, fill: colA,
+            'font-variant-numeric': 'tabular-nums'
+          });
+          tA.textContent = labelA;
+          gA.appendChild(tA);
+          dimLayer.appendChild(gA);
+        }
+
+        const curB = (!phys.isInfinite && state.animBValid) ? state.animB : 0;
+        const isVirtual = curB < 0;
+        const targetImgX = MIRROR_X - curB * PX_PER_CM;
+        const barImgX = getAnimatedEndX(targetImgX, state.barProgB);
+        const segBStart = Math.min(MIRROR_X, barImgX);
+        const segBEnd = Math.max(MIRROR_X, barImgX);
+        const spanB = segBEnd - segBStart;
+        const closeHoriz = Math.abs(barObjX - barImgX) < 150;
+        const yB = AXIS_Y - (closeHoriz ? 98 : 74);
+
+        if (phys.isInfinite || !state.animBValid) {
+          const pillInfW = 204;
+          const pxInf = Math.max(pillInfW / 2 + 16, MIRROR_X - 150);
+          const gInf = el('g', { filter: 'url(#pillShadow)' });
+          gInf.appendChild(el('rect', { x: pxInf - pillInfW / 2, y: yB - 17, width: pillInfW, height: 34, rx: 17, fill: '#fff', stroke: '#475569', 'stroke-width': 2.4 }));
+          const tInf = el('text', { x: pxInf, y: yB + 6, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 900, fill: '#334155' });
+          tInf.textContent = 'b = ±∞（結像なし）';
+          gInf.appendChild(tInf);
+          dimLayer.appendChild(gInf);
+          return;
+        }
+
+        const colB = isVirtual ? '#7c3aed' : '#ea580c';
+        const markerB = isVirtual ? 'url(#arrVirt)' : 'url(#arrReal)';
+        const cardKeyB = isVirtual ? 'virt' : 'real';
+
+        if (spanB > 2 || state.barProgB > 0) {
+          dimLayer.appendChild(el('rect', {
+            x: segBStart, y: yB, width: Math.max(2, spanB), height: AXIS_Y - yB - 3,
+            fill: colB, opacity: effectiveCard === cardKeyB ? 0.18 : 0.07
+          }));
+          for (const gx of [MIRROR_X, barImgX]) {
+            dimLayer.appendChild(el('line', {
+              x1: gx, y1: yB - 12, x2: gx, y2: AXIS_Y - 4,
+              stroke: colB, 'stroke-width': 1.6, 'stroke-dasharray': '4 3', opacity: 0.85
+            }));
+          }
+          dimLayer.appendChild(el('line', {
+            x1: MIRROR_X, y1: yB, x2: barImgX, y2: yB,
+            stroke: colB, 'stroke-width': effectiveCard === cardKeyB ? 5 : 4,
+            'stroke-dasharray': isVirtual ? '8 5' : '',
+            'marker-start': markerB, 'marker-end': markerB
+          }));
+
+          const sign = curB >= 0 ? '+' : '-';
+          const tag = isVirtual ? '虚像' : '実像';
+          const labelB = `b = ${sign}${Math.abs(curB).toFixed(1)} cm（${tag}）`;
+          const pillBW = Math.max(190, labelB.length * 9.0);
+          const midBX = (MIRROR_X + barImgX) / 2;
+          const needLeaderB = spanB < pillBW + 16;
+          let pxB = needLeaderB
+            ? (isVirtual ? Math.min(VIEW_W - pillBW / 2 - 14, barImgX + pillBW / 2 + 12) : Math.max(pillBW / 2 + 14, barImgX - pillBW / 2 - 12))
+            : Math.max(pillBW / 2 + 14, Math.min(VIEW_W - pillBW / 2 - 14, midBX));
+          let pyB = needLeaderB ? yB - 36 : yB;
+
+          if (Math.abs(pxB - pxA) < (pillBW + pillW) * 0.52 && Math.abs(pyB - pyA) < 46) {
+            pyB = Math.max(28, yB - 40);
+          }
+          if (needLeaderB || pyB !== yB) {
+            dimLayer.appendChild(el('line', { x1: midBX, y1: yB, x2: pxB, y2: pyB + 17, stroke: colB, 'stroke-width': 1.8, 'stroke-dasharray': '3 2' }));
+          }
+
+          const gB = el('g', { filter: 'url(#pillShadow)', style: 'cursor:pointer;' });
+          gB.addEventListener('mouseenter', () => { state.activeCard = cardKeyB; });
+          gB.addEventListener('mouseleave', () => { if (state.activeCard === cardKeyB) state.activeCard = null; });
+          gB.addEventListener('click', () => { state.pinnedCard = state.pinnedCard === cardKeyB ? null : cardKeyB; });
+          gB.appendChild(el('rect', {
+            x: pxB - pillBW / 2, y: pyB - 17, width: pillBW, height: 34, rx: 17,
+            fill: '#ffffff', stroke: colB, 'stroke-width': effectiveCard === cardKeyB ? 3.8 : 2.6,
+            'stroke-dasharray': isVirtual ? '6 3' : ''
+          }));
+          const tB = el('text', {
+            x: pxB, y: pyB + 6, 'text-anchor': 'middle', 'font-size': 14.5, 'font-weight': 900, fill: colB,
+            'font-variant-numeric': 'tabular-nums'
+          });
+          tB.textContent = labelB;
+          gB.appendChild(tB);
+          dimLayer.appendChild(gB);
+        }
+      }
+
+      function syncUI(phys) {
+        sliderA.value = state.a;
+        sliderF.value = state.fAbs;
+        sliderY.value = state.y;
+        toggleDim.checked = state.showDim;
+
+        valA.textContent = `${state.a.toFixed(1)} cm`;
+        valF.textContent = `${state.fAbs.toFixed(1)} cm`;
+        valY.textContent = `${state.y} px`;
+
+        modeConcave.classList.toggle('active', state.mirrorType === 'concave');
+        modeConvex.classList.toggle('active', state.mirrorType === 'convex');
+        modeConcave.setAttribute('aria-pressed', String(state.mirrorType === 'concave'));
+        modeConvex.setAttribute('aria-pressed', String(state.mirrorType === 'convex'));
+
+        presetButtons.forEach((btn) => {
+          const isActive = state.activePreset === btn.dataset.preset;
+          btn.classList.toggle('active', isActive);
+          btn.setAttribute('aria-pressed', String(isActive));
+        });
+
+        const activePresetObj = state.activePreset ? PRESETS[state.activePreset] : null;
+        presetBadge.textContent = activePresetObj ? activePresetObj.label : 'カスタム条件';
+        presetBadge.classList.toggle('custom', !activePresetObj);
+
+        const targetPhys = computePhysics(state.a, state.fAbs, state.mirrorType);
+        presetSummary.textContent =
+          `a = ${state.a.toFixed(1)} cm, f = ${fmtSign(targetPhys.f, 1)} cm → b = ${fmtSign(targetPhys.b, 1)} cm（${describeImage(targetPhys)}）`;
+
+        outA.textContent = fmtSign(state.animA, 1);
+        outF.textContent = fmtSign(phys.f, 1);
+        outB.textContent = phys.isInfinite || !state.animBValid ? '±∞' : fmtSign(state.animB, 1);
+        outM.textContent = phys.isInfinite || !state.animBValid ? '±∞' : phys.m.toFixed(2);
+
+        const isVirt = !phys.isInfinite && phys.b < 0;
+        hFracB.classList.toggle('term-b-virt', isVirt);
+        hFracB.classList.toggle('term-b-real', !isVirt);
+
+        const aNum = state.animA.toFixed(1);
+        const bNum = phys.isInfinite || !state.animBValid ? '±∞' : phys.b.toFixed(1);
+        const fNum = phys.f.toFixed(1);
+        const sig = `${aNum}|${bNum}|${fNum}|${state.highlightFormula ? 1 : 0}`;
+
+        const pulseA = state.highlightFormula ? 'term-pulse' : '';
+        const pulseB = state.highlightFormula ? 'term-pulse term-pulse-delay-1' : '';
+        const pulseF = state.highlightFormula ? 'term-pulse term-pulse-delay-2' : '';
+
+        substLine.innerHTML =
+          `<span class="${pulseA}">${makeFracHtml('1', aNum, 'term-a')}</span>` +
+          `<span class="eq-op">+</span>` +
+          `<span class="${pulseB}">${makeFracHtml('1', bNum, isVirt ? 'term-b-virt' : 'term-b-real')}</span>` +
+          `<span class="eq-op">=</span>` +
+          `<span class="${pulseF}">${makeFracHtml('1', fNum, 'term-f')}</span>`;
+
+        if (sig !== state.lastSubstSignature) {
+          state.lastSubstSignature = sig;
+          substLineWrap.classList.remove('flash');
+          void substLineWrap.offsetWidth;
+          substLineWrap.classList.add('flash');
+        }
+
+        const effectiveCard = state.pinnedCard || state.activeCard;
+        cardA.classList.toggle('active-a', effectiveCard === 'a');
+        cardB.classList.remove('active-b-real', 'active-b-virt');
+        if (!phys.isInfinite && state.animBValid) {
+          const cardKeyB = state.animB < 0 ? 'virt' : 'real';
+          if (effectiveCard === cardKeyB) {
+            cardB.classList.add(state.animB < 0 ? 'active-b-virt' : 'active-b-real');
+          }
+        }
+
+        formulaMain.classList.toggle('highlight', state.highlightFormula);
+        substBox.classList.toggle('highlight', state.highlightFormula);
+        statusPill.textContent = describeImage(phys);
+      }
+
+      function renderScene() {
+        const phys = computePhysics();
+        const objX = MIRROR_X - state.animA * PX_PER_CM;
+        const objTopY = AXIS_Y - state.y;
+
+        drawMirror(phys);
+        drawMarkers(phys);
+        drawRays(phys, objX, objTopY);
+        drawActors(phys, objX, objTopY);
+        renderDimensionOverlay(phys);
+        syncUI(phys);
+      }
+
+      let lastTs = null;
+      let rayAccum = 0;
+
+      function tick(ts) {
+        if (lastTs === null) lastTs = ts;
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+
+        const phys = computePhysics();
+        const lerp = 1 - Math.pow(0.0008, dt);
+
+        if (!state.seqActive) {
+          state.animA = state.dragging ? state.a : (state.animA + (state.a - state.animA) * lerp);
+          state.barProgA = 1;
+          state.barProgB = 1;
+          state.pulseAlpha = 0;
+          state.axisGlowAlpha = 0;
+          state.highlightFormula = false;
+
+          if (phys.isInfinite) {
+            state.animBValid = false;
+          } else {
+            if (!state.animBValid) state.animB = phys.b;
+            state.animB += (phys.b - state.animB) * lerp;
+            state.animBValid = true;
+          }
+          seqStatus.textContent = '完了表示（3光線・a/b寸法確定）';
+        } else {
+          state.seqTime += dt;
+          const u = state.seqTime / state.seqDuration;
+
+          if (u < 0.28) {
+            const p = u / 0.28;
+            state.pulseRadius = 12 + p * 180;
+            state.pulseAlpha = (1 - p) * 0.9;
+            state.axisGlowAlpha = 1 - p * 0.35;
+            state.barProgA = 0;
+            state.barProgB = 0;
+            state.animA = 0;
+            state.animB = 0;
+            state.animBValid = false;
+            state.activeCard = null;
+            state.highlightFormula = false;
+            seqStatus.textContent = 'Phase 1/4: 基準 O と光軸を確認';
+          } else if (u < 0.58) {
+            const p = 1 - Math.pow(1 - (u - 0.28) / 0.30, 3);
+            state.pulseAlpha = 0;
+            state.axisGlowAlpha = 0.45;
+            state.barProgA = p;
+            state.animA = state.a * p;
+            state.barProgB = 0;
+            state.animBValid = false;
+            state.activeCard = 'a';
+            seqStatus.textContent = 'Phase 2/4: a を計測中';
+          } else if (u < 0.88) {
+            const p = 1 - Math.pow(1 - (u - 0.58) / 0.30, 3);
+            state.axisGlowAlpha = 0.25;
+            state.barProgA = 1;
+            state.animA = state.a;
+            state.barProgB = p;
+            if (!phys.isInfinite) {
+              state.animBValid = true;
+              state.animB = phys.b * p;
+              state.activeCard = phys.b < 0 ? 'virt' : 'real';
+            } else {
+              state.animBValid = false;
+            }
+            seqStatus.textContent = 'Phase 3/4: b を計測中';
+          } else if (u < 1.0) {
+            const p = (u - 0.88) / 0.12;
+            state.barProgA = 1;
+            state.barProgB = 1;
+            state.animA = state.a;
+            state.animBValid = !phys.isInfinite;
+            if (!phys.isInfinite) state.animB = phys.b;
+            state.pulseRadius = 18 + p * 140;
+            state.pulseAlpha = (1 - p) * 0.7;
+            state.highlightFormula = true;
+            seqStatus.textContent = 'Phase 4/4: 1/a + 1/b = 1/f 分数強調';
+          } else {
+            state.seqActive = false;
+            state.barProgA = 1;
+            state.barProgB = 1;
+            state.animA = state.a;
+            state.animBValid = !phys.isInfinite;
+            if (!phys.isInfinite) state.animB = phys.b;
+            state.pulseAlpha = 0;
+            state.axisGlowAlpha = 0;
+            state.highlightFormula = false;
+            seqStatus.textContent = '完了表示（3光線・a/b寸法確定）';
+          }
+        }
+
+        if (state.rayPlaying) {
+          rayAccum += dt;
+          if (rayAccum >= 1.1) {
+            rayAccum = 0;
+            if (state.rayStep < 3) state.rayStep += 1;
+            else state.rayPlaying = false;
+          }
+        }
+
+        renderScene();
+        requestAnimationFrame(tick);
+      }
+
+      function clientToSvgX(clientX) {
+        const rect = svg.getBoundingClientRect();
+        return ((clientX - rect.left) / rect.width) * VIEW_W;
+      }
+
+      svg.addEventListener('pointerdown', (e) => {
+        const svgX = clientToSvgX(e.clientX);
+        const objX = MIRROR_X - state.a * PX_PER_CM;
+        if (Math.abs(svgX - objX) < 36) {
+          state.dragging = true;
+          state.seqActive = false;
+          svg.setPointerCapture(e.pointerId);
+        }
+      });
+
+      svg.addEventListener('pointermove', (e) => {
+        if (!state.dragging) return;
+        const svgX = clientToSvgX(e.clientX);
+        const nextA = Math.max(Number(sliderA.min), Math.min(Number(sliderA.max), (MIRROR_X - svgX) / PX_PER_CM));
+        state.a = Math.round(nextA * 2) / 2;
+        markCustomIfNeeded();
+      });
+
+      svg.addEventListener('pointerup', () => { state.dragging = false; });
+
+      toggleDim.addEventListener('change', (e) => { state.showDim = e.target.checked; });
+
+      cardA.addEventListener('mouseenter', () => { state.activeCard = 'a'; });
+      cardA.addEventListener('mouseleave', () => { if (state.activeCard === 'a') state.activeCard = null; });
+      cardA.addEventListener('click', () => { state.pinnedCard = state.pinnedCard === 'a' ? null : 'a'; });
+
+      cardB.addEventListener('mouseenter', () => {
+        const phys = computePhysics();
+        if (!phys.isInfinite) state.activeCard = phys.b < 0 ? 'virt' : 'real';
+      });
+      cardB.addEventListener('mouseleave', () => { state.activeCard = null; });
+      cardB.addEventListener('click', () => {
+        const phys = computePhysics();
+        if (phys.isInfinite) return;
+        const key = phys.b < 0 ? 'virt' : 'real';
+        state.pinnedCard = state.pinnedCard === key ? null : key;
+      });
+
+      document.getElementById('btnRayPlay').addEventListener('click', () => {
+        state.rayStep = 0;
+        rayAccum = 0;
+        state.rayPlaying = true;
+      });
+      document.getElementById('btnRayStep').addEventListener('click', () => {
+        state.rayPlaying = false;
+        state.rayStep = (state.rayStep + 1) % 4;
+      });
+      document.getElementById('btnRayReset').addEventListener('click', () => {
+        state.rayPlaying = false;
+        state.rayStep = 0;
+      });
+
+      sliderA.addEventListener('input', (e) => {
+        state.seqActive = false;
+        state.a = parseFloat(e.target.value);
+        markCustomIfNeeded();
+      });
+      sliderF.addEventListener('input', (e) => {
+        state.seqActive = false;
+        state.fAbs = parseFloat(e.target.value);
+        markCustomIfNeeded();
+      });
+      sliderY.addEventListener('input', (e) => {
+        state.y = parseInt(e.target.value, 10);
+        markCustomIfNeeded();
+      });
+
+      modeConcave.addEventListener('click', () => {
+        state.mirrorType = 'concave';
+        markCustomIfNeeded();
+        startABSequence();
+      });
+      modeConvex.addEventListener('click', () => {
+        state.mirrorType = 'convex';
+        markCustomIfNeeded();
+        startABSequence();
+      });
+
+      presetButtons.forEach((btn) => {
+        btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+      });
+
+      const tabSim = document.getElementById('tabSim');
+      const tabDerive = document.getElementById('tabDerive');
+      const simView = document.getElementById('simView');
+      const deriveView = document.getElementById('deriveView');
+      const stepCards = [
+        document.getElementById('deriveStep1'),
+        document.getElementById('deriveStep2'),
+        document.getElementById('deriveStep3')
+      ];
+
+      let deriveTimers = [];
+      function playDerivationAnimation() {
+        deriveTimers.forEach((id) => clearTimeout(id));
+        deriveTimers = [];
+        stepCards.forEach((card) => {
+          card.classList.remove('revealed');
+          card.querySelectorAll('.anim-frac-in').forEach((f) => {
+            f.style.animation = 'none';
+            void f.offsetWidth;
+            f.style.animation = '';
+          });
+        });
+        stepCards.forEach((card, idx) => {
+          const timerId = setTimeout(() => {
+            card.classList.add('revealed');
+          }, 120 + idx * 340);
+          deriveTimers.push(timerId);
+        });
+      }
+
+      tabSim.addEventListener('click', () => {
+        tabSim.classList.add('active');
+        tabDerive.classList.remove('active');
+        simView.style.display = 'grid';
+        deriveView.classList.remove('active');
+      });
+      tabDerive.addEventListener('click', () => {
+        tabDerive.classList.add('active');
+        tabSim.classList.remove('active');
+        simView.style.display = 'none';
+        deriveView.classList.add('active');
+        playDerivationAnimation();
+      });
+      document.getElementById('btnDeriveReplay').addEventListener('click', playDerivationAnimation);
+
+      drawGrid();
+      applyPreset('outside');
+      state.animA = state.a;
+      const initialPhys = computePhysics();
+      state.animB = initialPhys.isInfinite ? 0 : initialPhys.b;
+      state.animBValid = !initialPhys.isInfinite;
+      state.barProgA = 1;
+      state.barProgB = 1;
+      state.rayStep = 3;
+      renderScene();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
